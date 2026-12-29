@@ -38,12 +38,15 @@ function Invoke-SetupProcess([string]$File, [string]$Options) {
 
 function Test-BundledStartup([string]$File) {
     # PyInstaller onefile starts a child process which owns the main window.
+    $request = Join-Path $data 'close.request'
+    $accepted = Join-Path $data 'close.accepted'
+    if (Test-Path -LiteralPath $accepted) { Remove-Item -LiteralPath $accepted }
     $savedPath = $env:PATH
     $savedData = $env:LORA_ORGANISER_DATA_DIR
     try {
         $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
         $env:LORA_ORGANISER_DATA_DIR = $data
-        $launcher = Start-Process -FilePath $File -WorkingDirectory $testRoot -WindowStyle Hidden -PassThru
+        $launcher = Start-Process -FilePath $File -ArgumentList '--installer-smoke-test' -WorkingDirectory $testRoot -WindowStyle Hidden -PassThru
     } finally {
         $env:PATH = $savedPath
         $env:LORA_ORGANISER_DATA_DIR = $savedData
@@ -57,11 +60,13 @@ function Test-BundledStartup([string]$File) {
             if ($launcher.HasExited) { throw "Early exit for $File" }
         } until ($gui -or [datetime]::UtcNow -gt $deadline)
         if (!$gui -or !(Test-Path -LiteralPath $db)) { throw "No responsive workspace for $File" }
-        # Let Qt finish the first paint before requesting a normal window close.
-        Start-Sleep -Seconds 2
-        if (!$gui.CloseMainWindow()) { throw "Window rejected close for $File" }
-        if (!$launcher.WaitForExit(60000)) { throw "Timed out waiting for $File to exit" }
+        Write-Host "Responsive window for $File (Qt PID $($gui.Id), launcher PID $($launcher.Id))"
+        New-Item -ItemType File -Path $request | Out-Null
+        if (!$launcher.WaitForExit(60000)) {
+            throw "Timed out exiting $File. Close accepted: $(Test-Path -LiteralPath $accepted). Qt exited: $($gui.HasExited)."
+        }
         if ($launcher.ExitCode -ne 0) { throw "$File exited with $($launcher.ExitCode)" }
+        if (!(Test-Path -LiteralPath $accepted) -or !$gui.HasExited) { throw "Unconfirmed shutdown for $File" }
     } finally {
         if (!$launcher.HasExited) { $launcher.Kill($true) }
     }

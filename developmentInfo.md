@@ -385,7 +385,7 @@ The Windows release workflow runs on manual dispatch or pushed `v*` tags. Its re
 
 ## Testing
 
-The automated suite currently contains 108 passing tests covering:
+The automated suite currently contains 110 passing tests covering:
 
 - Windows release tag checks, installer and portable packaging, exact checksum contents and preservation of a prior release on compiler failure
 
@@ -411,11 +411,13 @@ The automated suite currently contains 108 passing tests covering:
 - Backward-compatible database migration to schema version 2
 - Workspace record deletion while preserving all user dataset files
 - Create/edit dialog behavior and empty-workspace UI states
-- Bootstrap error logging and batch launcher checks for the working directory and both console Python commands
+- Bootstrap error logging, batch launcher checks, isolated installer startup and acknowledged Qt shutdown
 - Navigation reversal, live motion changes, three themes, compact layouts, popup keyboard selection, query preservation, delayed placeholders, progress, disabled actions, interrupted holds, keyboard confirmation and short-click rejection in reduced motion
 - A real temporary scan, keyboard grid selection and refresh with cached content
 
 ### Release verification
+
+The runner passes `--installer-smoke-test` to each isolated launch. This mode requires `LORA_ORGANISER_DATA_DIR`. After finding a responsive main window and database, the runner creates `close.request` in that directory. A Qt timer in `run_gui` invokes the normal window close handler and renames the file to `close.accepted` on success. Each launch requires a fresh acknowledgement, Qt process termination and a zero launcher exit code within the shutdown deadline. A timeout reports which processes exited. Normal launches do not poll for files.
 
 After building the release, run `.\windows\test-install.ps1 -Version 2.0.0` in PowerShell 7 with the actual release version. Use a clean Windows account. The script checks for existing registration and shortcuts, verifies checksums, runs silent setup in a unique build subdirectory and checks the Start menu target. It tests the installed and portable apps from a different working directory with an isolated `LORA_ORGANISER_DATA_DIR` and Python absent from PATH. It checks responsive windows and clean exits, upgrades a placeholder 0.0.0 installation and verifies the payload and registration. Database hashes must survive upgrading and uninstalling. Successful runs remove their temporary directories. CI also uses `-DesktopShortcut` to test creation and removal of the optional shortcut.
 
@@ -434,7 +436,7 @@ The test configuration disables pytest's local cache because the source workspac
 Phases 1 and 2 of `plans.md` are complete. File conflict detection is optimistic. Separate CLI processes, other app instances and external editors do not share the desktop task queue and can still race the final filesystem replacement. Rollback reports errors if a destination becomes occupied or storage becomes unavailable. Rename staging does not provide crash recovery from power loss. Offscreen tests do not establish native touch, screen reader or hardware performance results.
 
 - The UI is desktop-first; there is no mobile layout.
-- The Windows downloads are unsigned and may trigger SmartScreen. Local checks cover silent setup and a simulated upgrade. The first hosted Actions run, optional desktop shortcut check and interactive installer review remain unverified.
+- The Windows downloads are unsigned and may trigger SmartScreen. The automated checks cover silent setup and a simulated upgrade. Review the interactive installer and the hosted draft before publication.
 - Initial full hash analysis is CPU/storage intensive for very large datasets, though it runs outside the GUI thread and reports progress.
 - Thumbnail decoding for visible Qt icons still occurs lazily in the GUI process; the heavy thumbnail creation occurs in the worker.
 - A manual rescan remains available if the OS misses an event and an external tool preserves the file metadata.
@@ -481,6 +483,7 @@ Phases 1 and 2 of `plans.md` are complete. File conflict detection is optimistic
 | 2026-12-29 | GitHub documentation | Added the user README, two desktop screenshots and repository ignore rules. Pointed Python package metadata at README.md. No runtime, storage or dependency changes. |
 | 2026-12-29 | Windows launcher cleanup | Removed `launch.vbs` and `Lora Dataset Organiser.vbs` because the desktop shortcut opens the standalone executable directly. Updated `tests/test_launchers.py` to cover the batch launcher. Custom shortcuts to either removed script should target `LoRA Dataset Organiser.exe`. |
 | 2026-12-29 | Windows release packaging | Extended build_windows.py and pyproject.toml, added windows/ scripts, a tag-triggered draft workflow and three release tests. Verified local x64 installer and portable builds, clean install, upgrade fixture, Start menu, startup and uninstall with isolated data. Workflow passed actionlint. No app schema or runtime dependency changes. |
+| 2026-12-30 | Installer shutdown verification | The first hosted build timed out waiting for the upgraded app to exit after a Windows close request. Updated windows/test-install.ps1 and ui/app.py to coordinate an acknowledged Qt close in isolated test mode. Added two regression tests in tests/test_launchers.py. No workspace or data migration. |
 
 ## Current Project Status
 
@@ -511,4 +514,4 @@ Deliberately deferred:
 
 ---
 
-Last synchronized with implementation: 2026-12-29, v2.0.0.
+Last synchronized with implementation: 2026-12-30, v2.0.0.

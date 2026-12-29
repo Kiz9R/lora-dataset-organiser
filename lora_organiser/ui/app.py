@@ -2307,12 +2307,30 @@ class MainWindow(QMainWindow):
 
 
 def run_gui() -> int:
+    smoke_test = "--installer-smoke-test" in sys.argv
+    if smoke_test and not os.environ.get("LORA_ORGANISER_DATA_DIR"):
+        raise ValueError("Installer checks require an isolated data directory.")
     os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName("LoRA Dataset Organiser")
     app.setOrganizationName("LoRADatasetOrganiser")
     window = MainWindow()
     window.show()
+    if smoke_test:
+        # The runner creates this file after observing a responsive native window.
+        # Close on Qt's GUI thread, through the same closeEvent as a user request.
+        request = Path(os.environ["LORA_ORGANISER_DATA_DIR"]) / "close.request"
+        timer = QTimer(window)
+
+        def close_when_requested():
+            if request.is_file():
+                timer.stop()
+                if window.close():
+                    request.rename(request.with_suffix(".accepted"))
+                    app.quit()
+
+        timer.timeout.connect(close_when_requested)
+        timer.start(100)
     return app.exec()
 
 
