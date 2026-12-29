@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Kiz9R/lora-dataset-organiser/releases"><strong>Download for Windows (x64)</strong></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#prepare-your-first-dataset">First dataset</a> ·
   <a href="#backup-and-recovery">Recovery</a> ·
@@ -24,9 +25,15 @@ LoRA Dataset Organiser works directly with folders of images and plain-text capt
 
 ### Windows application
 
-If you already have a standalone build, double-click **LoRA Dataset Organiser.exe**. It includes Python and the runtime dependencies.
+1. Open [Releases](https://github.com/Kiz9R/lora-dataset-organiser/releases) and expand **Assets** on the latest published Windows release.
+2. Download the file with **Setup** in its name, such as `LoRA-Dataset-Organiser-Setup-2.0.0.exe`. Run it and choose **Install**. The desktop shortcut is optional.
+3. Select **Finish** to open the app, or find **LoRA Dataset Organiser** in the Start menu.
 
-The Git checkout contains the source code. To get an executable from a checkout, follow the [Windows build instructions](#build-the-windows-executable).
+The installer includes Python and the app dependencies. It installs for your Windows account. To update, close the app and run the newer installer. Removing the app through Windows **Installed apps** keeps your datasets and [workspace data](#backup-and-recovery).
+
+For a standalone download, choose the **Portable** executable and double-click it. Both downloads use the same workspace data on your computer. The **Source code** archives are for developers.
+
+Windows builds are unsigned and may trigger a SmartScreen warning. Download only from a release you trust. Each release includes `SHA256SUMS.txt` for checking the downloads.
 
 ### Run from source
 
@@ -145,6 +152,30 @@ python build_windows.py
 ```
 
 The build writes `LoRA Dataset Organiser.exe` to the project root. Rebuild it after changing the source. Generated executables and their backups are excluded from Git.
+
+### Build and release the Windows installer
+
+From the project root in PowerShell 7 with x64 Python, run the following to build the installer and portable app locally.
+
+```powershell
+python -m pip install ".[dev,windows-build]"
+python -B -m pytest
+.\windows\get-inno.ps1
+python -B build_windows.py --release
+```
+
+The script verifies and unpacks a portable Inno Setup compiler under `build/`. Release files go to `dist/windows/<version>/`. The standalone executable in the project root stays untouched.
+
+To rehearse a release on GitHub, select **Actions → Windows release → Run workflow**. The run tests the app, builds and checks the installer, and uploads a downloadable `windows-x64` artifact. A manual run never creates a release.
+
+For a release, set the same numeric version in `pyproject.toml` and `lora_organiser/__init__.py`. Commit and push the reviewed changes, including the workflow. Then tag that commit, for example with these commands for version 2.0.0.
+
+```powershell
+git tag v2.0.0
+git push origin v2.0.0
+```
+
+After the tag build passes, open **Releases** and review the draft. Check both executables and the checksum file, add release notes and select **Publish release** when ready. The [workflow](.github/workflows/windows-release.yml) uses the built-in GitHub token. See the [development guide](developmentInfo.md#release-verification) for installer checks.
 
 ### Project resources
 

@@ -36,6 +36,11 @@ There are no web services, cloud integrations, user accounts, telemetry, trainin
 Lora dataset organiser/
 ├── README.md                   # GitHub landing page, user guide and Python package description
 ├── .gitignore                  # Local data, Python tooling, build output and machine-specific files
+├── .github/workflows/windows-release.yml # Manual build or tag-triggered draft release
+├── windows/
+│   ├── get-inno.ps1            # Verify and unpack the portable Inno Setup compiler
+│   ├── installer.iss           # Per-user setup, shortcuts, upgrade identity and uninstall
+│   └── test-install.ps1        # Windows installation, startup and upgrade smoke tests
 ├── docs/images/                # Workspace and batch preview screenshots using sample data
 ├── lora_organiser/
 │   ├── __init__.py             # Public domain exports and application version
@@ -72,6 +77,7 @@ Lora dataset organiser/
 │   ├── __main__.py             # `python -m gui` compatibility entry
 │   └── app.py                  # Compatibility aliases for MainWindow/LoRAApp
 ├── tests/
+│   ├── test_windows_release.py # Version, release assets, checksums and compilation failure
 │   ├── test_phase_two.py       # History, previews, coordination, monitoring, retries and CLI tests
 │   ├── test_phase_one.py       # Temporary-dataset and offscreen regression tests for R1–R6
 │   ├── test_launchers.py
@@ -84,12 +90,10 @@ Lora dataset organiser/
 │   └── test_workspace_lifecycle.py
 ├── main.py                     # Interactive CLI menu
 ├── generate_captions.py        # Deprecated shim to main.py; no duplicated logic
-├── build_windows.py           # Standalone Windows build from the GUI bootstrap
+├── build_windows.py            # Standalone Windows build and versioned release packaging
 ├── LoRA Dataset Organiser.exe # Generated Windows application
 ├── launch_gui.pyw              # GUI bootstrap with startup logging and visible errors
 ├── launch.bat                  # Visible Windows diagnostic launcher
-├── launch.vbs                  # Canonical silent Windows launcher with Python discovery
-├── Lora Dataset Organiser.vbs  # Friendly shortcut delegating to launch.vbs
 ├── pyproject.toml              # Package metadata, dependencies, scripts, test settings
 ├── plans.md                    # Proposed improvements and outstanding reliability issues
 ├── pageRules.md                # Documentation maintenance requirements
@@ -313,7 +317,7 @@ Compatibility behavior includes:
 - Option 5 moves numbered images and matching captions to recoverable trash. A unique matching workspace supplies its caption folder, or specify the folder explicitly. Ambiguous numbers are refused. Save the printed token and use option 8 to inspect and confirm restore. The CLI helper restore_by_token and the desktop both call restore_operation.
 - Option 6 offers fit (default), crop, pad and stretch through the same transform_image function used by exports. The Python resize_images adapter defaults to stretch for compatibility with existing callers. It publishes only to unoccupied filenames.
 
-`generate_captions.py` is a deprecation shim to `main.py`; duplicated business logic no longer exists. `python -m gui` and `python -m lora_organiser` start PySide6 directly. `launch.bat` runs console Python so errors remain visible. `launch.vbs` discovers an absolute `pythonw.exe`/`pyw.exe`, quotes paths safely, and runs `launch_gui.pyw`; bootstrap failures are written to `%LOCALAPPDATA%/LoRADatasetOrganiser/startup-error.log` and shown in a Windows error dialog. The friendly VBS filename delegates to the canonical launcher.
+`generate_captions.py` delegates to `main.py` for backward compatibility. `python -m gui` and `python -m lora_organiser` start PySide6 directly. On Windows, `launch.bat` runs the source with console Python so errors remain visible. The standalone executable uses `launch_gui.pyw`, which logs startup failures to `%LOCALAPPDATA%/LoRADatasetOrganiser/startup-error.log` and shows a Windows error dialog.
 
 ## Public Interfaces
 
@@ -342,6 +346,9 @@ Runtime and development dependencies are declared in `pyproject.toml`.
 | pytest | Unit, integration, compatibility, and offscreen UI smoke tests |
 | pytest-qt | Optional richer Qt interaction tests for future development |
 | PyInstaller | Optional Windows build tool for packaging the GUI and runtime |
+| tomli | Reads the package version for release builds and tests on Python 3.10. Later versions use tomllib |
+| Inno Setup 7 | Build-only compiler for the per-user Windows installer |
+| PowerShell 7 | Prepares the compiler and runs Windows installer checks |
 
 No environment variable is required. `LORA_ORGANISER_DATA_DIR` exists for tests, portable setups, and controlled storage overrides. Normal Windows storage uses `%LOCALAPPDATA%/LoRADatasetOrganiser`.
 
@@ -366,11 +373,21 @@ python -m pip install ".[windows-build]"
 python build_windows.py
 ```
 
-The builder converts the existing SVG brand mark to an ICO and runs PyInstaller against `launch_gui.pyw` in a temporary build directory. It replaces the output only after packaging succeeds. The script does not create desktop shortcuts. The VBS and batch launchers remain available for running current source directly.
+The builder converts the existing SVG brand mark to an ICO and runs PyInstaller against `launch_gui.pyw` in a temporary build directory. It replaces the output only after packaging succeeds. The script does not create desktop shortcuts.
+
+### Windows installer and release automation
+
+In PowerShell 7, run `.\windows\get-inno.ps1` to download the pinned Inno Setup 7.1.1 x64 compiler, check its SHA-256 and install it in portable mode under ignored `build/inno/`. Keep the download version and digest in sync when updating the compiler. With x64 Python and the Windows build dependencies, `python -B build_windows.py --release` stages a fresh PyInstaller bundle without replacing the project-root executable. Optional `--tag vX.Y.Z` enforces a matching release tag. `release_version` checks the numeric version in pyproject.toml against the package version. `package_release` compiles the setup program using the same payload as the portable download. `write_checksums` produces a SHA-256 manifest with LF endings. All three files go under ignored `dist/windows/<version>/`.
+
+`windows/installer.iss` installs just the bundled app and its uninstaller for the current user. The default location is `%LOCALAPPDATA%\Programs\LoRA Dataset Organiser\`. Keep the AppId `Kiz9R.LoRADatasetOrganiser` stable so upgrades find the previous installation. Setup registers the Start menu entry, offers a desktop shortcut and offers to launch on completion. Close the app before an upgrade. Uninstall leaves the separate default data directory, private trash and user datasets intact. The portable download shares the same data directory.
+
+The Windows release workflow runs on manual dispatch or pushed `v*` tags. Its read-only Windows job checks the version, runs pytest, builds the installer, exercises it and uploads the windows-x64 artifact. Only a matching tag push can reach the Linux draft job. That job has contents write permission, checks the two downloads against the manifest and uses the built-in GitHub token and GitHub CLI to create a draft for the existing tag. It never publishes automatically. Review the notes and assets in Releases before publishing. See the [README](README.md#build-and-release-the-windows-installer) for release commands.
 
 ## Testing
 
-The automated suite currently contains 105 passing tests covering:
+The automated suite currently contains 108 passing tests covering:
+
+- Windows release tag checks, installer and portable packaging, exact checksum contents and preservation of a prior release on compiler failure
 
 - Phase 2 regression coverage for single and grouped undo, history UI and conflict preflight, preview-to-file parity, overlapping folder tasks, nested changes, task actions, safe retries and CLI recovery and transforms
 
@@ -394,11 +411,13 @@ The automated suite currently contains 105 passing tests covering:
 - Backward-compatible database migration to schema version 2
 - Workspace record deletion while preserving all user dataset files
 - Create/edit dialog behavior and empty-workspace UI states
-- Diagnostic bootstrap logging and canonical VBS delegation/quoting
+- Bootstrap error logging and batch launcher checks for the working directory and both console Python commands
 - Navigation reversal, live motion changes, three themes, compact layouts, popup keyboard selection, query preservation, delayed placeholders, progress, disabled actions, interrupted holds, keyboard confirmation and short-click rejection in reduced motion
 - A real temporary scan, keyboard grid selection and refresh with cached content
 
-For a Windows release, also open the standalone executable from a different working directory with an isolated `LORA_ORGANISER_DATA_DIR` and Python absent from PATH. Verify a responsive main window and clean exit. Check the shortcut separately with the normal user configuration.
+### Release verification
+
+After building the release, run `.\windows\test-install.ps1 -Version 2.0.0` in PowerShell 7 with the actual release version. Use a clean Windows account. The script checks for existing registration and shortcuts, verifies checksums, runs silent setup in a unique build subdirectory and checks the Start menu target. It tests the installed and portable apps from a different working directory with an isolated `LORA_ORGANISER_DATA_DIR` and Python absent from PATH. It checks responsive windows and clean exits, upgrades a placeholder 0.0.0 installation and verifies the payload and registration. Database hashes must survive upgrading and uninstalling. Successful runs remove their temporary directories. CI also uses `-DesktopShortcut` to test creation and removal of the optional shortcut.
 
 Additional UI tests exercise project selection and caption counts, compact preview spacing, segmented view switching, conditional fields, confirmation defaults and export scope. All 12 tests in `test_ui_motion.py` also passed at 150% Qt display scaling.
 
@@ -415,6 +434,7 @@ The test configuration disables pytest's local cache because the source workspac
 Phases 1 and 2 of `plans.md` are complete. File conflict detection is optimistic. Separate CLI processes, other app instances and external editors do not share the desktop task queue and can still race the final filesystem replacement. Rollback reports errors if a destination becomes occupied or storage becomes unavailable. Rename staging does not provide crash recovery from power loss. Offscreen tests do not establish native touch, screen reader or hardware performance results.
 
 - The UI is desktop-first; there is no mobile layout.
+- The Windows downloads are unsigned and may trigger SmartScreen. Local checks cover silent setup and a simulated upgrade. The first hosted Actions run, optional desktop shortcut check and interactive installer review remain unverified.
 - Initial full hash analysis is CPU/storage intensive for very large datasets, though it runs outside the GUI thread and reports progress.
 - Thumbnail decoding for visible Qt icons still occurs lazily in the GUI process; the heavy thumbnail creation occurs in the worker.
 - A manual rescan remains available if the OS misses an event and an external tool preserves the file metadata.
@@ -459,6 +479,8 @@ Phases 1 and 2 of `plans.md` are complete. File conflict detection is optimistic
 | 2026-12-29 | Phase 1 reliability | Added persistent caption recovery, workspace-scoped scan revisions, unambiguous pairing, staged rename undo, caption conflict detection and commit-aware task outcomes. Added 37 regression cases to tests/test_phase_one.py. No new dependencies. |
 | 2026-12-29 | Phase 2 undo and reliability | Added History & Trash, caption versions, live previews, overlapping-folder task coordination, nested change monitoring, Task Center actions and CLI pair recovery and transforms. Added 29 regression cases. No new dependencies. |
 | 2026-12-29 | GitHub documentation | Added the user README, two desktop screenshots and repository ignore rules. Pointed Python package metadata at README.md. No runtime, storage or dependency changes. |
+| 2026-12-29 | Windows launcher cleanup | Removed `launch.vbs` and `Lora Dataset Organiser.vbs` because the desktop shortcut opens the standalone executable directly. Updated `tests/test_launchers.py` to cover the batch launcher. Custom shortcuts to either removed script should target `LoRA Dataset Organiser.exe`. |
+| 2026-12-29 | Windows release packaging | Extended build_windows.py and pyproject.toml, added windows/ scripts, a tag-triggered draft workflow and three release tests. Verified local x64 installer and portable builds, clean install, upgrade fixture, Start menu, startup and uninstall with isolated data. Workflow passed actionlint. No app schema or runtime dependency changes. |
 
 ## Current Project Status
 
@@ -477,8 +499,8 @@ Completed:
 - Background tasks, stages, cancellation, history, logs, safe close, themes, and reduced motion
 - History & Trash, caption undo, live batch previews, nested monitoring and safe task retries
 - Structured CLI adapters and automated test coverage
-- Diagnostic `.pyw`, VBS, and batch launch paths with visible failure reporting
-- Standalone Windows executable and repeatable local build
+- Windows GUI bootstrap with startup logging and a batch launcher for source diagnostics
+- Standalone Windows executable, per-user installer, versioned checksums and GitHub draft release workflow
 
 Deliberately deferred:
 

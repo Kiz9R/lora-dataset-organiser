@@ -21,13 +21,9 @@ def test_bootstrap_writes_startup_diagnostics(tmp_path, monkeypatch):
     assert log.read_text(encoding="utf-8") == "synthetic startup failure"
 
 
-def test_vbs_launchers_use_one_quoted_diagnostic_bootstrap():
-    canonical = (ROOT / "launch.vbs").read_text(encoding="utf-8")
-    shortcut = (ROOT / "Lora Dataset Organiser.vbs").read_text(encoding="utf-8")
+def test_batch_launcher_runs_gui_with_console_diagnostics():
     batch = (ROOT / "launch.bat").read_text(encoding="utf-8")
-    assert "where.exe pythonw.exe" in canonical
-    assert 'Quote(bootstrap)' in canonical
-    assert "launch_gui.pyw" in canonical
-    assert "launch.vbs" in shortcut
+    assert 'cd /d "%~dp0"' in batch
     assert "python -m gui" in batch
+    assert "py -3 -m gui" in batch
     assert "pythonw -m gui" not in batch

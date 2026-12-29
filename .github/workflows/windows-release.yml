@@ -1,0 +1,78 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install development and packaging tools
+        run: python -m pip install ".[dev,windows-build]"
+      - name: Check version and tag
+        id: version
+        run: |
+          $version = python -B -c "from build_windows import release_version; print(release_version())"
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid release version.' }
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_NAME -cne "v$version") {
+            throw "Expected tag v$version"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Run tests
+        run: python -B -m pytest
+      - name: Prepare verified Inno Setup compiler
+        run: ./windows/get-inno.ps1
+      - name: Package Windows x64
+        run: python -B build_windows.py --release --tag "v${{ steps.version.outputs.version }}"
+      - name: Verify installation, upgrade, startup and uninstall
+        run: ./windows/test-install.ps1 -Version '${{ steps.version.outputs.version }}' -DesktopShortcut
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          path: dist/windows/${{ steps.version.outputs.version }}/
+          if-no-files-found: error
+          compression-level: 0
+
+  draft:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-x64
+          path: assets
+      - name: Verify assets and create draft
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          setup="LoRA-Dataset-Organiser-Setup-$version.exe"
+          portable="LoRA-Dataset-Organiser-Portable-$version.exe"
+          sha256sum "$setup" "$portable" | diff - SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" "$setup" "$portable" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "LoRA Dataset Organiser $GITHUB_REF_NAME" \
+            --notes "Windows x64 • Download **$setup** and run the installer. No Python or terminal required.
+
+          For a standalone copy, choose **$portable**. Both versions store workspace data in your Windows profile.
+
+          These builds are unsigned. Windows may display a SmartScreen warning. SHA256SUMS.txt lists the file checksums."

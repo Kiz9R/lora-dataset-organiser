@@ -1,7 +1,7 @@
 # LoRA Dataset Organiser — Improvement Plan
 
 Created: 2026-09-28  
-Status: Phases 1 and 2 complete on 2026-12-29. Phases 3–5 remain planned.
+Status: Phases 1 and 2 and the Windows packaging milestone are implemented as of 2026-12-29. Phases 3–5 remain planned.
 
 This document records the project review, known reliability gaps, proposed features, and recommended implementation order. `developmentInfo.md` remains the reference for the implemented architecture and must be updated when implementation changes. Unchecked items below are planned work, not existing capabilities.
 
@@ -124,6 +124,14 @@ Completed 2026-12-29. All seven items are implemented. The 29 new cases in `test
 - [x] **Task actions:** Add open-output-folder, view-log, and retry-failed-files actions, with accurate changed/skipped/failed counts. Retry only work that is safe to repeat.
 - [x] **CLI parity:** Reuse pair-aware services. Offer recoverable pair deletion and shared fit/crop/pad behavior.
 
+## Before Phase 3 — Windows distribution
+
+- [x] Build a per-user Windows x64 installer with a Start menu entry, optional desktop shortcut, launch option and uninstaller.
+- [x] Package the standalone executable and SHA-256 checksums alongside the installer.
+- [x] Verify clean installation, simulated upgrade, startup, removal and workspace database preservation locally.
+- [x] Add a manual GitHub Actions rehearsal and tag-triggered draft release with verified assets.
+- [ ] Confirm a hosted workflow run and review the first draft before publishing. The local workflow passed static validation. Builds are unsigned.
+
 ## Phase 3 — Captioning, curation, and browsing
 
 ### Caption editor
@@ -219,14 +227,14 @@ Specific providers and models remain undecided. Implement this after draft prese
 | UI organization | `ui/app.py` exceeds 2,000 lines | Separate workspace, caption editor, quality, export, and application coordination modules |
 | CLI services | Numbered trash and resize now share desktop services | Share operation services while preserving documented compatibility contracts |
 | Benchmarks | No automated large-dataset baseline was established in the review | Measure initial scan, unchanged rescan, caption-save latency, UI responsiveness, and memory on representative datasets |
-| Packaging | Windows executable and source launchers exist | Automate installation and upgrade smoke checks |
+| Packaging | Windows installers, versioned assets and automated installation and upgrade checks exist | Verify the first hosted build and consider code signing |
 | Documentation | README.md covers setup, first use, backup, recovery and troubleshooting | Keep the user guide and development reference aligned with the application |
 
 - [ ] Implement incremental scanning and targeted persistence.
 - [ ] Move expensive validation to background work with revision-aware results.
 - [ ] Refactor the UI incrementally while preserving behavior.
 - [ ] Add repeatable benchmarks, including a representative 10,000-image workspace; record hardware and dataset characteristics rather than assuming a performance target has been met.
-- [ ] Add automated regression checks and packaging verification.
+- [x] Add automated regression checks and packaging verification.
 - [x] Add the user README and maintain `developmentInfo.md` as implementation progresses.
 
 ## Validation and completion rules
