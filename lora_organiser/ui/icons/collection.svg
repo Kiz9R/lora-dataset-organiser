@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160">
+<defs>
+ <linearGradient id="sky" x2="0.9" y2="1"><stop stop-color="#a6e5ff"/><stop offset="1" stop-color="#578ffe"/></linearGradient>
+ <linearGradient id="hill" x2="1" y2=".7"><stop stop-color="#4852ca"/><stop offset="1" stop-color="#1e4d9e"/></linearGradient>
+ <clipPath id="photo"><rect x="62" y="38" width="116" height="96" rx="13"/></clipPath>
+</defs>
+<g fill="none" stroke="#779ef6" stroke-width="1.6" opacity=".4"><circle cx="120" cy="80" r="75" stroke-dasharray="3 6"/><circle cx="24" cy="112" r="3"/><circle cx="192" cy="14" r="3"/></g>
+<rect x="43" y="28" width="109" height="92" rx="14" fill="#7367dd" transform="rotate(-15 98 74)"/>
+<rect x="89" y="29" width="109" height="92" rx="14" fill="#5084e6" transform="rotate(14 143 75)"/>
+<g clip-path="url(#photo)"><rect x="62" y="38" width="116" height="96" fill="url(#sky)"/>
+<circle cx="143" cy="66" r="13" fill="#fff1bd"/>
+<path d="M62 107l33-36q5-5 11 1l52 61H74Q62 133 62 121" fill="#f0faff"/>
+<path d="M62 107l24-26 10 7 7-6 9 5 2-5 44 51H74Q62 133 62 121" fill="#437fdb"/>
+<path d="M62 121Q100 122 131 100T178 95V121Q178 134 165 134H75Q62 134 62 121" fill="url(#hill)"/>
+</g><rect x="62" y="38" width="116" height="96" rx="13" stroke="#e2f2ff" fill="none" stroke-width="4"/>
+<path fill="#7babff" d="M27 19q1 11 12 12-11 1-12 12-1-11-12-12 11-1 12-12M210 99q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10"/>
+</svg>

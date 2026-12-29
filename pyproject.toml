@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lora-dataset-organiser"
+version = "2.0.0"
+description = "A beginner-friendly desktop workspace for preparing LoRA image and caption datasets"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "Pillow>=10.4,<12",
+    "PySide6>=6.7,<7",
+]
+
+[project.optional-dependencies]
+windows-build = ["PyInstaller>=6.12,<7; sys_platform == 'win32'"]
+dev = [
+    "pytest>=8.2,<9",
+    "pytest-cov>=5,<7",
+    "pytest-qt>=4.4,<5",
+]
+
+[project.scripts]
+lora-dataset-organiser = "lora_organiser.ui.app:run_gui"
+
+[tool.setuptools.packages.find]
+include = ["lora_organiser*", "modules*", "gui*"]
+
+[tool.setuptools.package-data]
+"lora_organiser.ui" = ["icons/*.svg"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"

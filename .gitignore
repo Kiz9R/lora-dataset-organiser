@@ -1,0 +1,80 @@
+# Python bytecode, environments and tooling
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+.tox/
+.nox/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Python packaging and local Windows builds
+/build/
+/dist/
+*.egg-info/
+*.egg
+*.whl
+/win-build-*/
+/packaging-*/
+/LoRA Dataset Organiser.spec
+*.exe
+*.exe.bak
+*.lnk
+
+# Application state when stored inside the checkout
+/.lora-dataset-organiser/
+/LoRADatasetOrganiser/
+/cache/
+/logs/
+*.log
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite3-journal
+*.sqlite-shm
+*.sqlite3-shm
+*.sqlite-wal
+*.sqlite3-wal
+
+# Local dataset folders and the CLI defaults in modules/constants.py
+/asset/
+/caption Files/
+/dataset/
+/datasets/
+/images/
+/captions/
+/exports/
+/*-export/
+/*-export-v[0-9]*/
+.lora-organiser-trash/
+.*.staging-*/
+.lora-*.tmp
+.*.txt.*.tmp
+.resize-*
+export-manifest.json
+EXPORT-SUMMARY.md
+
+# Machine-specific configuration and editor state
+.env
+.env.*
+!.env.example
+!.env.template
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
